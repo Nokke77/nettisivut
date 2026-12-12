@@ -1,0 +1,16 @@
+[Unit]
+Description=SkyScope health pings to Healthchecks.io
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=noel
+EnvironmentFile=/etc/skyscope/health.env
+ExecStart=/usr/bin/python3 /opt/skyscope/skyscope_health.py
+StateDirectory=skyscope-health
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+TimeoutStartSec=60
