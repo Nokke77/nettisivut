@@ -10,6 +10,9 @@ Nämä tiedostot ajetaan SkyScopen Raspberry Pi:llä. Tähän julkiseen hakemist
 | `skyscope_health.py` | `/opt/skyscope/skyscope_health.py` | Valvonta: lähettää Healthchecks.io-pingit 5 minuutin välein. |
 | `systemd/skyscope-health.service` + `.timer` | `/etc/systemd/system/` | Ajaa valvonnan 5 minuutin välein. |
 | `systemd/health.env.example` | `/etc/skyscope/health.env` | Mallipohja Healthchecks-osoitteille. Oikeat osoitteet ovat vain Pi:llä (root, 600). |
+| `exporter.py` | `/opt/skyscope/exporter.py` | Lähettää 30 sekunnin välein snapshotin (koneet, ohitukset, päivän tilasto ja Pi:n kuntotiedot) Cloudflare Workerille. |
+| `systemd/skyscope-exporter.service` + `.timer` | `/etc/systemd/system/` | Ajaa exporterin 30 sekunnin välein. |
+| `systemd/exporter.env.example` | `/etc/skyscope/exporter.env` | Mallipohja Workerin osoitteelle ja tokenille. Oikea token on vain Pi:llä (root, 600). |
 
 Tiedostot on kopioitu Pi:ltä 12.12.2026 sellaisinaan. `collector.py` ja `skyscope-collector.service` ovat tavu tavulta samat kuin Pi:llä.
 
@@ -50,3 +53,17 @@ Testit (Macilla tai Pi:llä repon juuressa):
 ```sh
 python3 -m unittest discover -s tools/skyscope-pi/tests
 ```
+
+## Exporter (lähetys Cloudflareen)
+
+`exporter.py` lukee readsb:n `aircraft.json`-tiedoston ja keräimen kannan (vain lukutilassa) ja lähettää Workerille:
+
+- juuri nyt kuultavat koneet (julkinen ADS-B-sijainti, korkeus, nopeus, suunta ja readsb:n konetietokannan tunnistetiedot)
+- ohitukset: ensimmäinen ja viimeinen havainto sekä korkeusväli
+- päivän konemäärä ja ohitusten määrä
+- Pi:n kuntotiedot: prosessorin lämpötila, alijännite- ja kuristusbitit, kuorma, muisti, levy, käyntiaika, readsb:n viestilaskuri ja keräimen uusimman havainnon aika
+
+Exporter **ei** lähetä vastaanottimen sijaintia eikä mitään siitä johdettua: ei etäisyyksiä eikä etäisyyden mukaista järjestystä. Koneiden sijainnit ovat julkisia, joten mikä tahansa etäisyys paljastaisi aseman paikan. Siksi exporter ei myöskään tarvitse koordinaatteja. Jos `/etc/skyscope/exporter.env` sisältää vielä rivit `SKYSCOPE_RECEIVER_LATITUDE` ja `SKYSCOPE_RECEIVER_LONGITUDE`, ne voi poistaa: exporter ei lue niitä.
+
+Kuntotiedot luetaan tiedostoista `/sys/class/thermal/thermal_zone0/temp`, `/sys/devices/platform/soc/soc:firmware/get_throttled` (tai `vcgencmd get_throttled`), `/proc/loadavg`, `/proc/meminfo` ja `/proc/uptime`. Lukema, jota ei saada, lähetetään arvona `null`.
+
