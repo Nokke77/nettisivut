@@ -1,0 +1,16 @@
+[Unit]
+Description=SkyScope ADS-B SQLite collector
+After=readsb.service
+Wants=readsb.service
+
+[Service]
+Type=simple
+User=noel
+WorkingDirectory=/home/noel/skyscope
+ExecStart=/usr/bin/python3 /home/noel/skyscope/collector.py
+Restart=on-failure
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target
