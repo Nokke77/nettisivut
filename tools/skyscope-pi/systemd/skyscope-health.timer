@@ -1,0 +1,11 @@
+[Unit]
+Description=Run SkyScope health pings every 5 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+AccuracySec=10s
+Unit=skyscope-health.service
+
+[Install]
+WantedBy=timers.target
